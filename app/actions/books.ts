@@ -3,7 +3,45 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 
-export async function uploadBook(formData: FormData) {
+export type ProgressRow = {
+  id: string;
+  current_word_index: number;
+  total_words_typed: number;
+  total_errors: number;
+  total_time_seconds: number;
+  last_session_wpm: number | null;
+  last_session_accuracy: number | null;
+  // Wrong words, saved as { "word index": "what the user typed" }.
+  word_errors: Record<string, string> | null;
+};
+
+export type BookWithProgressRow = {
+  id: string;
+  user_id: string;
+  title: string;
+  content: string;
+  word_count: number;
+  created_at: string;
+  progress: ProgressRow | null;
+};
+
+type ActionResult = {
+  success: boolean;
+  error: string | null;
+};
+
+/** Take the progress row that is furthest ahead from a joined query, or null. */
+function firstProgress(value: unknown): ProgressRow | null {
+  if (!Array.isArray(value) || value.length === 0) {
+    return null;
+  }
+
+  return (value as ProgressRow[]).reduce((best, row) =>
+    row.current_word_index > best.current_word_index ? row : best,
+  );
+}
+
+export async function uploadBook(formData: FormData): Promise<ActionResult> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -11,52 +49,65 @@ export async function uploadBook(formData: FormData) {
   } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    return { error: "Not authenticated" };
+    return { success: false, error: "Not authenticated." };
   }
-  const file = formData.get("file") as File;
-  const title = formData.get("title") as string;
+
+  const file = formData.get("file") as File | null;
+  const title = formData.get("title") as string | null;
 
   if (!file) {
-    return { error: "No file provided" };
+    return { success: false, error: "No file provided." };
   }
+
   const content = await file.text();
-  const words = content
-    .trim()
-    .split(/\s+/)
-    .filter((word) => word.length > 0);
-  const wordCount = words.length;
+  const wordCount = content.trim().split(/\s+/).filter((word) => word.length > 0)
+    .length;
 
   if (wordCount === 0) {
-    return { error: "File is empty or contains no valid words" };
+    return { success: false, error: "File is empty or contains no words." };
   }
-  const { data, error } = await supabase
+
+  const { data: book, error: bookError } = await supabase
     .from("books")
     .insert({
       user_id: user.id,
-      title: title || file.name.replace(".txt", ""),
-      content: content,
+      title: title?.trim() || file.name.replace(/\.txt$/i, ""),
+      content,
       word_count: wordCount,
     })
     .select()
     .single();
 
-  if (error) {
-    return { error: error.message };
+  if (bookError || !book) {
+    return { success: false, error: bookError?.message ?? "Could not save book." };
   }
-  await supabase.from("reading_progess").insert({
-    user_id: user.id,
-    book_id: data.id,
-    current_word_index: 0,
-    total_words_typed: 0,
-    total_errors: 0,
-    total_time_seconds: 0,
-  });
+
+  // Create the progress row for this book. Without it the reader cannot save.
+  const { error: progressError } = await supabase
+    .from("reading_progress")
+    .insert({
+      user_id: user.id,
+      book_id: book.id,
+      current_word_index: 0,
+      total_words_typed: 0,
+      total_errors: 0,
+      total_time_seconds: 0,
+      last_session_wpm: null,
+      last_session_accuracy: null,
+    });
+
+  if (progressError) {
+    return { success: false, error: progressError.message };
+  }
 
   revalidatePath("/dashboard");
-  return { success: true, book: data };
+  return { success: true, error: null };
 }
 
-export async function getBooks() {
+export async function getBooks(): Promise<{
+  books: BookWithProgressRow[];
+  error: string | null;
+}> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -64,34 +115,30 @@ export async function getBooks() {
   } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    return { error: "Not authenticated" };
+    return { books: [], error: "Not authenticated." };
   }
+
   const { data: books, error } = await supabase
     .from("books")
-    .select(
-      `
-      *,
-      progress:reading_progress(*)
-      `,
-    )
+    .select("*, progress:reading_progress(*)")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
   if (error) {
-    return { error: error.message };
+    return { books: [], error: error.message };
   }
-  const booksWithProgress = books.map((book) => ({
-    ...book,
-    progress:
-      Array.isArray(book.progress) && book.progress.length > 0
-        ? book.progress[0]
-        : null,
-  }));
 
-  return { books: booksWithProgress };
+  const booksWithProgress: BookWithProgressRow[] = (books ?? []).map(
+    (book) => ({
+      ...book,
+      progress: firstProgress(book.progress),
+    }),
+  );
+
+  return { books: booksWithProgress, error: null };
 }
 
-export async function deleteBook(bookId: string) {
+export async function deleteBook(bookId: string): Promise<ActionResult> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -99,8 +146,9 @@ export async function deleteBook(bookId: string) {
   } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    return { error: "Not authenticated" };
+    return { success: false, error: "Not authenticated." };
   }
+
   const { error } = await supabase
     .from("books")
     .delete()
@@ -108,14 +156,17 @@ export async function deleteBook(bookId: string) {
     .eq("user_id", user.id);
 
   if (error) {
-    return { error: error.message };
+    return { success: false, error: error.message };
   }
 
   revalidatePath("/dashboard");
-  return { success: true };
+  return { success: true, error: null };
 }
 
-export async function getBookForReading(bookId: string) {
+export async function getBookForReading(bookId: string): Promise<{
+  book: BookWithProgressRow | null;
+  error: string | null;
+}> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -123,48 +174,49 @@ export async function getBookForReading(bookId: string) {
   } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    return {
-      error: "Not authenticated.",
-    };
+    return { book: null, error: "Not authenticated." };
   }
+
   const { data: book, error: bookError } = await supabase
     .from("books")
-    .select(
-      `
-      *,
-      progress:reading_progress(*)
-    `,
-    )
+    .select("*, progress:reading_progress(*)")
     .eq("id", bookId)
     .eq("user_id", user.id)
-    .single();
+    .maybeSingle();
+
   if (bookError) {
-    return { error: "Book not found." };
+    return { book: null, error: bookError.message };
   }
-  const progress =
-    Array.isArray(book.progress) && book.progress.length > 0
-      ? book.progress[0]
-      : null;
+
+  if (!book) {
+    return { book: null, error: "Book not found." };
+  }
 
   return {
-    book: {
-      ...book,
-      progress,
-    },
+    book: { ...book, progress: firstProgress(book.progress) },
+    error: null,
   };
 }
 
+export type ProgressUpdate = {
+  current_word_index: number;
+  words_typed_delta: number;
+  errors_delta: number;
+  time_seconds_delta: number;
+  last_session_wpm?: number;
+  last_session_accuracy?: number;
+  // New wrong words only. They are added to the stored ones.
+  word_errors?: Record<string, string>;
+};
+
+/**
+ * Save the reader position and add the session numbers to the lifetime totals.
+ * The client sends only what is new, so a save never counts a word twice.
+ */
 export async function updateReadingProgress(
   bookId: string,
-  data: {
-    current_word_index: number;
-    total_words_typed: number;
-    total_errors: number;
-    total_time_seconds: number;
-    last_session_wpm?: number;
-    last_session_accuracy?: number;
-  },
-) {
+  data: ProgressUpdate,
+): Promise<ActionResult> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -172,16 +224,53 @@ export async function updateReadingProgress(
   } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    return { error: "Not authenticated." };
+    return { success: false, error: "Not authenticated." };
   }
-  const { error } = await supabase
+
+  const { data: existing, error: selectError } = await supabase
     .from("reading_progress")
-    .update(data)
+    .select(
+      "id, total_words_typed, total_errors, total_time_seconds, word_errors",
+    )
     .eq("book_id", bookId)
-    .eq("user_id", user.id);
+    .eq("user_id", user.id)
+    .order("current_word_index", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (selectError) {
+    return { success: false, error: selectError.message };
+  }
+
+  const values = {
+    user_id: user.id,
+    book_id: bookId,
+    current_word_index: Math.max(0, data.current_word_index),
+    total_words_typed:
+      (existing?.total_words_typed ?? 0) + Math.max(0, data.words_typed_delta),
+    total_errors: (existing?.total_errors ?? 0) + Math.max(0, data.errors_delta),
+    total_time_seconds:
+      (existing?.total_time_seconds ?? 0) + Math.max(0, data.time_seconds_delta),
+    last_session_wpm: data.last_session_wpm ?? null,
+    last_session_accuracy: data.last_session_accuracy ?? null,
+    // Keep the wrong words from earlier sessions and add the new ones.
+    word_errors: {
+      ...(existing?.word_errors ?? {}),
+      ...(data.word_errors ?? {}),
+    },
+  };
+
+  // Old books may have no progress row yet, so insert in that case.
+  const { error } = existing
+    ? await supabase.from("reading_progress").update(values).eq("id", existing.id)
+    : await supabase.from("reading_progress").insert(values);
 
   if (error) {
-    return { error: error.message };
+    return { success: false, error: error.message };
   }
-  return { success: true };
+
+  // Make the dashboard show the new progress when the user goes back.
+  revalidatePath("/dashboard");
+  revalidatePath(`/reader/${bookId}`);
+  return { success: true, error: null };
 }
