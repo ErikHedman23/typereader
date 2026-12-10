@@ -2,6 +2,7 @@
 import { deleteBook } from "@/app/actions/books";
 import { useState } from "react";
 import Link from "next/link";
+import { formatPercent } from "@/lib/utils/text";
 
 type Book = {
     id: string;
@@ -52,12 +53,16 @@ export default function BookList({ books }: BookListProps) {
     return (
         <div className="space-y-4">
             {books.map((book) => {
-                const progressPercentage = book.progress
-                    ? Math.round(
-                          (book.progress.current_word_index / book.word_count) *
-                              100,
-                      )
-                    : 0;
+                const wordsDone = book.progress?.current_word_index ?? 0;
+                const progressPercentage =
+                    book.word_count > 0
+                        ? Math.min(100, (wordsDone / book.word_count) * 100)
+                        : 0;
+                // A book counts as started when the user moved in it or typed
+                // one word, even if the percentage is very small.
+                const hasProgress =
+                    wordsDone > 0 ||
+                    (book.progress?.total_words_typed ?? 0) > 0;
 
                 return (
                     <div
@@ -73,25 +78,37 @@ export default function BookList({ books }: BookListProps) {
                                     {book.word_count.toLocaleString()} words
                                 </p>
 
-                                {book.progress &&
-                                    book.progress.current_word_index > 0 && (
+                                {book.progress && hasProgress && (
                                         <div className="mt-3">
                                             <div className="flex items-center justify-between text-sm">
                                                 <span className="text-gray-600">
                                                     Progress
                                                 </span>
                                                 <span className="font-medium text-gray-900">
-                                                    {progressPercentage}%
+                                                    {formatPercent(
+                                                        progressPercentage,
+                                                    )}
                                                 </span>
                                             </div>
                                             <div className="mt-1 h-2 w-full rounded-full bg-gray-200">
                                                 <div
                                                     className="h-2 rounded-full bg-blue-600 transition-all"
                                                     style={{
-                                                        width: `${progressPercentage}%`,
+                                                        // At least 2 px, so small
+                                                        // progress is visible.
+                                                        width:
+                                                            progressPercentage ===
+                                                            0
+                                                                ? 0
+                                                                : `max(${progressPercentage}%, 2px)`,
                                                     }}
                                                 />
                                             </div>
+                                            <p className="mt-1 text-xs text-gray-500">
+                                                {wordsDone.toLocaleString()} of{" "}
+                                                {book.word_count.toLocaleString()}{" "}
+                                                words
+                                            </p>
 
                                             {book.progress.last_session_wpm && (
                                                 <div className="mt-2 flex gap-4 text-sm text-gray-600">
@@ -119,9 +136,7 @@ export default function BookList({ books }: BookListProps) {
                                     href={`/reader/${book.id}`}
                                     className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500 text-center"
                                 >
-                                    {progressPercentage > 0
-                                        ? "Continue"
-                                        : "Start"}
+                                    {hasProgress ? "Continue" : "Start"}
                                 </Link>
                                 <button
                                     onClick={() => handleDelete(book.id)}

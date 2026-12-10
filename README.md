@@ -1,96 +1,134 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TypeReader
 
-## Getting Started
+Practice typing by typing through a book. You import a `.txt` file, type the
+text word by word, and the app saves your place and keeps your lifetime
+totals.
 
-First, run the development server:
+Tech: TypeScript, Bun, Next.js 16 (App Router), Supabase (Postgres + Auth),
+Tailwind CSS.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Run it
+
+1. Create a Supabase project.
+2. Copy the project URL and the anon key (now called publishable key) into
+   `.env.local` in the project root:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The code also reads `NEXT_PUBLIC_SUPABASE_ANON_KEY`, so either name works. A
+new key starts with `sb_publishable_`, an old key with `eyJ`. `.env.local` is
+in `.gitignore`, so your keys do not go to GitHub.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. Install and start:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+bun install
+bun run dev
+```
 
-## Learn More
+Open http://localhost:3000.
 
-To learn more about Next.js, take a look at the following resources:
+## Database
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`profiles` – one row per user (linked to `auth.users`).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`books` – `id`, `user_id`, `title`, `content`, `word_count`, `created_at`,
+`updated_at`.
 
-## Deploy on Vercel
+`reading_progress` – `id`, `user_id`, `book_id`, `current_word_index`,
+`total_words_typed`, `total_errors`, `total_time_seconds`,
+`last_session_wpm`, `last_session_accuracy`, `word_errors`, `created_at`,
+`updated_at`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`word_errors` holds the wrong words as `{ "12": "teh" }`. The key is the word
+index and the value is the text the user typed. Only wrong words are stored,
+so a word before your place that is not in the column was typed right.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### SQL you must run once
 
+Dashboard → SQL Editor → paste → Run. Without this column, saving progress
+fails:
 
+```sql
+alter table reading_progress
+  add column if not exists word_errors jsonb not null default '{}'::jsonb;
+```
 
-Here are some details for if I need to start this up with claude for later: 
+`total_*` are lifetime totals. The reader sends only what is new, so a save
+never counts the same word twice.
 
-I'm building a typing practice web app similar to Monkeytype using TypeScript, Bun, Next.js (App Router), and Supabase. The app allows users to import .txt files (books) and practice typing by typing through the book word by word.
+### Optional backfill
 
-**Core Features:**
-- Users can upload multiple .txt files
-- Real-time word validation with error highlighting
-- Track typing speed (WPM) and accuracy per session
-- Save progress for each book (current word position)
-- Can't backspace to previous words (like Monkeytype)
-- Switch between books while preserving progress
+Books you uploaded before the progress-row fix have no progress row. This SQL
+gives each book one, so the dashboard bars show up at once:
 
-**Tech Stack:**
-- TypeScript throughout
-- Bun runtime
-- Next.js 15 App Router (Server & Client Components)
-- Supabase (PostgreSQL + Auth)
-- Tailwind CSS
+```sql
+insert into reading_progress (user_id, book_id, current_word_index,
+  total_words_typed, total_errors, total_time_seconds)
+select b.user_id, b.id, 0, 0, 0, 0
+from books b
+where not exists (
+  select 1 from reading_progress p
+  where p.book_id = b.id and p.user_id = b.user_id
+);
+```
 
-**What We've Completed:**
-1. ✅ Project setup with Next.js + Bun
-2. ✅ Supabase database with tables: profiles, books, reading_progress
-3. ✅ Row Level Security policies
-4. ✅ Authentication (signup, login, logout) with middleware
-5. ✅ Book upload functionality (parses .txt files, counts words)
-6. ✅ Book management (list, delete)
-7. ✅ Dashboard showing books with progress bars
+## Files
 
-**Database Schema:**
-- `profiles`: user data (linked to auth.users)
-- `books`: id, user_id, title, content, word_count, timestamps
-- `reading_progress`: id, user_id, book_id, current_word_index, total_words_typed, total_errors, total_time_seconds, last_session_wpm, last_session_accuracy, timestamps
+- `proxy.ts` – route protection. Next.js 16 reads this file in the project
+  root. It was `middleware.ts` before.
+- `lib/supabase/client.ts`, `lib/supabase/server.ts` – Supabase clients.
+- `lib/supabase/env.ts` – reads the URL and key, with both key names.
+- `lib/types/database.ts` – row types.
+- `lib/utils/text.ts` – split a book into words and take the visible window.
+- `app/actions/auth.ts` – signup, login, logout.
+- `app/actions/books.ts` – upload, list, delete, read a book, save progress.
+- `app/dashboard/page.tsx` – dashboard.
+- `app/dashboard/components/BookUpload.tsx` – upload form.
+- `app/dashboard/components/BookList.tsx` – book list with progress bars.
+- `app/reader/[bookId]/page.tsx` – reader page.
+- `app/reader/components/TypingEngine.tsx` – the typing area.
+- `app/reader/hooks/useTypingStats.ts` – words, errors, WPM, accuracy, pause.
+- `app/reader/hooks/useAutoSave.ts` – saves progress while you type.
 
-**File Structure:**
-- `lib/supabase/client.ts` - Browser Supabase client
-- `lib/supabase/server.ts` - Server Supabase client
-- `lib/types/database.ts` - TypeScript types
-- `app/actions/auth.ts` - Server actions for auth
-- `app/actions/books.ts` - Server actions for books
-- `app/login/page.tsx` - Login page
-- `app/signup/page.tsx` - Signup page
-- `app/dashboard/page.tsx` - Dashboard (server component)
-- `app/dashboard/components/BookUpload.tsx` - Upload component
-- `app/dashboard/components/BookList.tsx` - Book list component
-- `middleware.ts` - Auth middleware for route protection
+## Done
 
-**Next Step:**
-We need to build the typing reader interface at `/reader/[bookId]` where users actually type through the book. This needs:
-- Display current word and upcoming words
-- Real-time validation as user types
-- Highlight errors immediately
-- Prevent backspacing to previous words
-- Track WPM and accuracy
-- Save progress to database
-- Handle word-by-word navigation
+1. Project setup with Next.js + Bun.
+2. Supabase tables: `profiles`, `books`, `reading_progress` with RLS.
+3. Signup, login, logout. Route protection with `proxy.ts`.
+4. Book upload (reads `.txt`, counts words) and book delete.
+5. Dashboard: books, progress bars, last WPM and accuracy.
+6. Reader: shows the book text with the current word in the middle. You type
+   inside the paragraph. Correct letters turn green, wrong letters turn red
+   and show what you typed. No bar above the text.
+7. The cursor sits at the next letter, like in a normal text block.
+8. Pause button stops the clock. A key press or a click on the text starts
+   again.
+9. No backspace to a word that is done. Space sends the word.
+10. Type checks the whole word. A word counts as an error when it is wrong.
+11. Session stats: WPM, accuracy, errors, words typed, time. They sit below
+    the text.
+12. Autosave every 1.5 s, after each word, on page hide, and on leaving the
+    reader. Lifetime totals are added, not overwritten. The dashboard shows
+    the new numbers.
+13. Big books stay fast: only about 200 words are on screen.
+14. The book list says Start until the book has progress, then Continue.
+15. Wrong words are saved. When you come back, typed words show green, and a
+    wrong word shows red with the letters you typed.
 
-I'm a beginner learning these technologies. Guide me step-by-step, waiting for confirmation before proceeding to the next objective.
+## Next steps
+
+1. Run the `word_errors` SQL above, then test with your login: upload a book,
+   type, make a mistake, leave, and come back.
+2. Remove the "Supabase Status" test box from `app/page.tsx`. The home page
+   has two stacked sections now.
+3. Optional: keyboard shortcut to jump back one word, with no error counted.
+4. Optional: a streak counter per day.
+
+## Notes
+
+- Use `bun run build` to check the whole project.
+- The reader keeps a hidden input focused. A click anywhere puts focus back.

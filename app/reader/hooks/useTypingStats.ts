@@ -1,89 +1,115 @@
-import { useState, useEffect, useRef } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-type TypingStats = {
+export type TypingStats = {
   startTime: number | null;
+  elapsedSeconds: number;
   totalWordsTyped: number;
   totalErrors: number;
   currentWpm: number;
   currentAccuracy: number;
-  elapsedSeconds: number;
+  isPaused: boolean;
 };
 
-type FinalTypingStats = {
-  stats: number;
-  startTimer: number;
-  recordWord: (hadError: boolean) => TypingStats;
-  resetStats: () => TypingStats;
-};
+type Timer = {
+  startedAt: number | null;
+  // Time before the current run, in milliseconds. Paused time is not counted.
+  accumulatedMs: number;
+  // When the current run started. Null while paused or not started.
+  runningSince: number | null;
+  };
 
+/**
+ * Keeps the statistics of one typing session: words, errors, time, WPM.
+ * WPM and accuracy are calculated from the other values, so they can never
+ * fall out of sync. The clock stops while the reader is paused.
+ */
 export function useTypingStats() {
-  const [stats, setStats] = useState<TypingStats>({
-    startTime: null,
-    totalWordsTyped: 0,
-    totalErrors: 0,
-    currentWpm: 0,
-    currentAccuracy: 100,
-    elapsedSeconds: 0,
+  const [timer, setTimer] = useState<Timer>({
+    startedAt: null,
+    accumulatedMs: 0,
+    runningSince: null,
   });
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
-  const startTimer = () => {
-    if (stats.startTime === null) {
-      setStats((prev) => ({ ...prev, startTime: Date.now() }));
-    }
-  };
+  const [isPaused, setIsPaused] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const [totalWordsTyped, setTotalWordsTyped] = useState(0);
+  const [totalErrors, setTotalErrors] = useState(0);
 
+  const runningSince = timer.runningSince;
+
+  // Tick while the clock runs. No tick while paused.
   useEffect(() => {
-    if (stats.startTime !== null) {
-      timerRef.current = setInterval(() => {
-        const elapsed = Math.floor((Date.now() - stats.startTime!) / 1000);
-        setStats((prev) => ({ ...prev, elapsedSeconds: elapsed }));
-      }, 1000);
-      return () => {
-        if (timerRef.current) {
-          clearInterval(timerRef.current);
-        }
-      };
-    }
-  }, [stats.startTime]);
+    if (runningSince === null) return;
 
-  const recordWord = (hadError: boolean) => {
-    setStats((prev) => {
-      const newTotalWords = prev.totalWordsTyped + 1;
-      const newTotalErrors = prev.totalErrors + (hadError ? 1 : 0);
-      const elapsedMinutes = prev.elapsedSeconds / 60;
-      const wpm =
-        elapsedMinutes > 0 ? Math.round(newTotalWords / elapsedMinutes) : 0;
-      const accuracy =
-        newTotalWords > 0
-          ? ((newTotalWords - newTotalErrors) / newTotalWords) * 100
-          : 100;
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, [runningSince]);
 
+  // Start the clock on the first key press. Later calls do nothing.
+  const startTimer = useCallback(() => {
+    setTimer((previous) => {
+      if (previous.startedAt !== null) return previous;
+      const startedAt = Date.now();
+      return { startedAt, accumulatedMs: 0, runningSince: startedAt };
+    });
+    setNow(Date.now());
+  }, []);
+
+  const pause = useCallback(() => {
+    setTimer((previous) => {
+      if (previous.runningSince === null) return previous;
       return {
-        ...prev,
-        totalWordsTyped: newTotalWords,
-        totalErrors: newTotalErrors,
-        currentWpm: wpm,
-        currentAccuracy: Math.max(0, accuracy),
+        ...previous,
+        accumulatedMs:
+          previous.accumulatedMs + (Date.now() - previous.runningSince),
+        runningSince: null,
       };
     });
-  };
+    setIsPaused(true);
+  }, []);
 
-  const resetStats = () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    setStats({
-      startTime: null,
-      totalWordsTyped: 0,
-      totalErrors: 0,
-      currentWpm: 0,
-      currentAccuracy: 100,
-      elapsedSeconds: 0,
+  const resume = useCallback(() => {
+    setTimer((previous) => {
+      if (previous.startedAt === null || previous.runningSince !== null) {
+        return previous;
+      }
+      return { ...previous, runningSince: Date.now() };
     });
-  };
+    setNow(Date.now());
+    setIsPaused(false);
+  }, []);
+
+  const recordWord = useCallback((hadError: boolean) => {
+    setTotalWordsTyped((count) => count + 1);
+    if (hadError) {
+      setTotalErrors((count) => count + 1);
+    }
+  }, []);
+
+  const runningMs =
+    timer.runningSince === null ? 0 : Math.max(0, now - timer.runningSince);
+  const elapsedSeconds = Math.floor((timer.accumulatedMs + runningMs) / 1000);
+
+  const elapsedMinutes = elapsedSeconds / 60;
+  const currentWpm =
+    elapsedMinutes > 0.05 ? Math.round(totalWordsTyped / elapsedMinutes) : 0;
+  const currentAccuracy =
+    totalWordsTyped > 0
+      ? Math.max(0, ((totalWordsTyped - totalErrors) / totalWordsTyped) * 100)
+      : 100;
 
   return {
-    stats: stats,
+    stats: {
+      startTime: timer.startedAt,
+      elapsedSeconds,
+      totalWordsTyped,
+      totalErrors,
+      currentWpm,
+      currentAccuracy,
+      isPaused,
+    } satisfies TypingStats,
     startTimer,
     recordWord,
-    resetStats,
+    pause,
+    resume,
   };
 }
