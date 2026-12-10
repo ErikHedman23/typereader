@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { getWordWindow, parseBookIntoWords } from "@/lib/utils/text";
 import { useTypingStats } from "@/app/reader/hooks/useTypingStats";
@@ -230,50 +237,50 @@ export default function TypingEngine({
             if (word.index === currentWordIndex) {
               const target = word.text;
 
+              // No box around the word. A thin blinking cursor marks the spot,
+              // like MonkeyType. Typed letters change color in place.
               return (
-                <span
-                  key={word.index}
-                  ref={currentWordRef}
-                  className="rounded bg-yellow-100 px-1 font-bold ring-1 ring-yellow-300"
-                >
-                  {Array.from(target).map((letter, index) => {
-                    const isTyped = index < input.length;
-                    const isCorrect =
-                      isTyped && input[index] === target[index];
+                <Fragment key={word.index}>
+                  <span ref={currentWordRef} className="relative">
+                    {Array.from(target).map((letter, index) => {
+                      const isTyped = index < input.length;
+                      const isCorrect =
+                        isTyped && input[index] === target[index];
 
-                    return (
-                      <span key={index}>
-                        {/* The cursor sits where the next letter goes. */}
-                        {index === input.length && (
-                          <span className="animate-pulse font-normal text-blue-600">
-                            |
+                      return (
+                        <span key={index} className="relative">
+                          {/* The cursor sits where the next letter goes. */}
+                          {index === input.length && (
+                            <span className="reader-caret" aria-hidden="true" />
+                          )}
+                          <span
+                            className={
+                              !isTyped
+                                ? "text-gray-400"
+                                : isCorrect
+                                  ? "text-green-600"
+                                  : "text-red-500"
+                            }
+                          >
+                            {isTyped ? input[index] : letter}
                           </span>
-                        )}
-                        <span
-                          className={
-                            !isTyped
-                              ? "text-gray-600"
-                              : isCorrect
-                                ? "text-green-600"
-                                : "rounded-sm bg-red-200 text-red-700 underline decoration-2"
-                          }
-                        >
-                          {isTyped ? input[index] : letter}
                         </span>
-                      </span>
-                    );
-                  })}
-                  {/* The whole word is typed, so the cursor goes at the end. */}
-                  {input.length >= target.length && (
-                    <span className="animate-pulse font-normal text-blue-600">
-                      |
-                    </span>
-                  )}
-                </span>
+                      );
+                    })}
+                    {/* The whole word is typed, so the cursor goes at the
+                        end. */}
+                    {input.length >= target.length && (
+                      <span
+                        className="reader-caret reader-caret-end"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </span>{" "}
+                </Fragment>
               );
             }
 
-                        // A word before the current one is done. It shows green when it
+            // A word before the current one is done. It shows green when it
             // was typed right, and red with the typed letters when not.
             const isDone = word.index < currentWordIndex;
             const typed = errors.get(word.index);
@@ -282,7 +289,7 @@ export default function TypingEngine({
               return (
                 <span
                   key={word.index}
-                  className={isDone ? "text-green-600" : "text-gray-500"}
+                  className={isDone ? "text-green-600" : "text-gray-400"}
                 >
                   {word.text}{" "}
                 </span>

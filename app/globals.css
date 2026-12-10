@@ -24,3 +24,31 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Thin blinking text cursor in the reader, like a normal text field. */
+@keyframes caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.reader-caret {
+  /* Drawn over the text, so the letters never move when it appears. */
+  position: absolute;
+  top: 0.12em;
+  left: -1px;
+  width: 2px;
+  height: 1.05em;
+  background-color: #3b82f6;
+  animation: caret-blink 1s step-end infinite;
+}
+
+/* The word is full, so the cursor goes after it. */
+.reader-caret-end {
+  left: 100%;
+}
