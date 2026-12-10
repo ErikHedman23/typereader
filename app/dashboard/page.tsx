@@ -3,6 +3,7 @@ import { logout } from "@/app/actions/auth";
 import { getBooks } from "@/app/actions/books";
 import BookUpload from "./components/BookUpload";
 import BookList from "./components/BookList";
+import FreshProgress from "./components/FreshProgress";
 
 export default async function DashboardPage() {
     const supabase = await createClient();
@@ -14,6 +15,7 @@ export default async function DashboardPage() {
 
     return (
         <div className="min-h-screen bg-gray-50 p-8">
+            <FreshProgress />
             <div className="mx-auto max-w-5xl">
                 <div className="mb-8 flex items-center justify-between">
                     <div>
