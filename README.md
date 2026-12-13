@@ -85,8 +85,13 @@ where not exists (
 - `lib/types/database.ts` – row types.
 - `lib/utils/text.ts` – split a book into words and take the visible window.
 - `app/actions/auth.ts` – signup, login, logout.
+- `app/actions/profile.ts` – change the username, email and password.
 - `app/actions/books.ts` – upload, list, delete, read a book, save progress.
 - `app/dashboard/page.tsx` – dashboard.
+- `app/profile/page.tsx` – settings page.
+- `app/profile/components/AccountForms.tsx` – the account forms.
+- `app/components/ThemePicker.tsx` – the theme picker.
+- `lib/themes.ts` – the colors of every theme.
 - `app/dashboard/components/BookUpload.tsx` – upload form.
 - `app/dashboard/components/BookList.tsx` – book list with progress bars.
 - `app/reader/[bookId]/page.tsx` – reader page.
@@ -106,7 +111,7 @@ where not exists (
    and show what you typed. No bar above the text.
 7. The cursor sits at the next letter, like in a normal text block.
 8. Pause button stops the clock. A key press or a click on the text starts
-   again.
+   again. A click outside the text also pauses the clock.
 9. No backspace to a word that is done. Space sends the word.
 10. Type checks the whole word. A word counts as an error when it is wrong.
 11. Session stats: WPM, accuracy, errors, words typed, time. They sit below
@@ -123,15 +128,22 @@ where not exists (
     after you return from a book.
 18. The current word has a thin blinking cursor and no background box, like
     MonkeyType.
+19. Settings page: change the username, the email and the password, see the
+    books in progress and the completed books, and pick a theme.
+20. Fourteen themes from common text editors: Catppuccin, Rosé Pine, Nord,
+    Gruvbox, Tokyo Night, One Dark, Solarized and GitHub. A theme changes
+    every page and stays in the browser. Nothing goes to the database.
+21. The dashboard shows the username and has a link to the settings page.
 
 ## Next steps
 
-1. Run the `word_errors` SQL above, then test with your login: upload a book,
-   type, make a mistake, leave, and come back.
+1. Test with your login: upload a book, type, make a mistake, leave, come
+   back, and open Settings. Check that the new numbers show.
 2. Optional: keyboard shortcut to jump back one word, with no error counted.
 3. Optional: a streak counter per day.
 
 ## Notes
 
 - Use `bun run build` to check the whole project.
-- The reader keeps a hidden input focused. A click anywhere puts focus back.
+- The reader keeps a hidden input focused. A click on the text puts focus
+  back and starts the clock. A click outside the text pauses the clock.

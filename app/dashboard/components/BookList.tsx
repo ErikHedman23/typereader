@@ -41,8 +41,8 @@ export default function BookList({ books }: BookListProps) {
 
     if (books.length === 0) {
         return (
-            <div className="rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
-                <p className="text-gray-500">
+            <div className="rounded-lg border border-line bg-surface p-8 text-center shadow-sm">
+                <p className="text-muted">
                     No books uploaded yet. Upload your first book to get
                     started!
                 </p>
@@ -67,32 +67,32 @@ export default function BookList({ books }: BookListProps) {
                 return (
                     <div
                         key={book.id}
-                        className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm hover:shadow-md transition-shadow"
+                        className="rounded-lg border border-line bg-surface p-6 shadow-sm hover:shadow-md transition-shadow"
                     >
                         <div className="flex items-start justify-between">
                             <div className="flex-1">
-                                <h3 className="text-lg font-semibold text-gray-900">
+                                <h3 className="text-lg font-semibold text-fg">
                                     {book.title}
                                 </h3>
-                                <p className="mt-1 text-sm text-gray-500">
+                                <p className="mt-1 text-sm text-muted">
                                     {book.word_count.toLocaleString()} words
                                 </p>
 
                                 {book.progress && hasProgress && (
                                         <div className="mt-3">
                                             <div className="flex items-center justify-between text-sm">
-                                                <span className="text-gray-600">
+                                                <span className="text-muted">
                                                     Progress
                                                 </span>
-                                                <span className="font-medium text-gray-900">
+                                                <span className="font-medium text-fg">
                                                     {formatPercent(
                                                         progressPercentage,
                                                     )}
                                                 </span>
                                             </div>
-                                            <div className="mt-1 h-2 w-full rounded-full bg-gray-200">
+                                            <div className="mt-1 h-2 w-full rounded-full bg-line">
                                                 <div
-                                                    className="h-2 rounded-full bg-blue-600 transition-all"
+                                                    className="h-2 rounded-full bg-accent transition-all"
                                                     style={{
                                                         // At least 2 px, so small
                                                         // progress is visible.
@@ -104,14 +104,14 @@ export default function BookList({ books }: BookListProps) {
                                                     }}
                                                 />
                                             </div>
-                                            <p className="mt-1 text-xs text-gray-500">
+                                            <p className="mt-1 text-xs text-muted">
                                                 {wordsDone.toLocaleString()} of{" "}
                                                 {book.word_count.toLocaleString()}{" "}
                                                 words
                                             </p>
 
                                             {book.progress.last_session_wpm && (
-                                                <div className="mt-2 flex gap-4 text-sm text-gray-600">
+                                                <div className="mt-2 flex gap-4 text-sm text-muted">
                                                     <span>
                                                         WPM:{" "}
                                                         {book.progress.last_session_wpm.toFixed(
@@ -134,14 +134,14 @@ export default function BookList({ books }: BookListProps) {
                             <div className="ml-4 flex flex-col gap-2">
                                 <Link
                                     href={`/reader/${book.id}`}
-                                    className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500 text-center"
+                                    className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-fg hover:opacity-90 text-center"
                                 >
                                     {hasProgress ? "Continue" : "Start"}
                                 </Link>
                                 <button
                                     onClick={() => handleDelete(book.id)}
                                     disabled={deletingId === book.id}
-                                    className="rounded-md border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                                    className="rounded-md border border-wrong/40 bg-surface px-4 py-2 text-sm font-semibold text-wrong hover:bg-wrong/10 disabled:opacity-50"
                                 >
                                     {deletingId === book.id
                                         ? "Deleting..."
