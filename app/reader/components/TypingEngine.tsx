@@ -46,7 +46,14 @@ export default function TypingEngine({
       ),
   );
 
-  const { stats, startTimer, recordWord, pause, resume } = useTypingStats();
+  const {
+    stats,
+    startTimer,
+    recordKeystroke,
+    recordWord,
+    pause,
+    resume,
+  } = useTypingStats();
   const { isPaused, startTime } = stats;
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -144,7 +151,8 @@ export default function TypingEngine({
     if (!isCorrect) {
       setErrors((previous) => new Map(previous).set(currentWordIndex, input));
     }
-    recordWord(!isCorrect);
+    // WPM, raw WPM and accuracy follow MonkeyType: one word is 5 characters.
+    recordWord({ target: word.text, typed: input });
     setInput("");
     setCurrentWordIndex((index) => index + 1);
   }
@@ -155,7 +163,15 @@ export default function TypingEngine({
 
     startTimer();
     // Never accept more characters than the word has.
-    setInput(value.slice(0, word.text.length));
+    const next = value.slice(0, word.text.length);
+
+    // Every new letter is one key press. A letter that is deleted and typed
+    // again counts again, as in MonkeyType.
+    for (let index = input.length; index < next.length; index++) {
+      recordKeystroke(next[index] === word.text[index]);
+    }
+
+    setInput(next);
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -205,7 +221,7 @@ export default function TypingEngine({
                 </div>
               </div>
               <div>
-                <div className="text-sm text-muted">Average WPM</div>
+                <div className="text-sm text-muted">WPM</div>
                 <div className="text-2xl font-bold text-accent">
                   {stats.currentWpm}
                 </div>
@@ -214,6 +230,18 @@ export default function TypingEngine({
                 <div className="text-sm text-muted">Accuracy</div>
                 <div className="text-2xl font-bold text-correct">
                   {stats.currentAccuracy.toFixed(1)}%
+                </div>
+              </div>
+              <div>
+                <div className="text-sm text-muted">Raw WPM</div>
+                <div className="text-2xl font-bold text-fg">
+                  {stats.currentRawWpm}
+                </div>
+              </div>
+              <div>
+                <div className="text-sm text-muted">Correct characters</div>
+                <div className="text-2xl font-bold text-fg">
+                  {stats.correctChars}
                 </div>
               </div>
               <div className="col-span-2">
@@ -351,6 +379,10 @@ export default function TypingEngine({
           <div>
             <span className="text-muted">WPM </span>
             <span className="font-bold text-fg">{stats.currentWpm}</span>
+          </div>
+          <div>
+            <span className="text-muted">Raw </span>
+            <span className="font-bold text-fg">{stats.currentRawWpm}</span>
           </div>
           <div>
             <span className="text-muted">Accuracy </span>

@@ -114,8 +114,8 @@ where not exists (
    again. A click outside the text also pauses the clock.
 9. No backspace to a word that is done. Space sends the word.
 10. Type checks the whole word. A word counts as an error when it is wrong.
-11. Session stats: WPM, accuracy, errors, words typed, time. They sit below
-    the text.
+11. Session stats: WPM, raw WPM, accuracy, errors, words typed, time. They
+    sit below the text.
 12. Autosave every 1.5 s, after each word, on page hide, and on leaving the
     reader. Lifetime totals are added, not overwritten. The dashboard shows
     the new numbers.
@@ -134,6 +134,10 @@ where not exists (
     Gruvbox, Tokyo Night, One Dark, Solarized and GitHub. A theme changes
     every page and stays in the browser. Nothing goes to the database.
 21. The dashboard shows the username and has a link to the settings page.
+22. WPM, raw WPM and accuracy follow MonkeyType. One word is 5 characters.
+    WPM counts the characters of a word typed right, plus its space, divided
+    by 5 and scaled to one minute. Raw WPM counts every character typed.
+    Accuracy counts key presses, so a wrong key that is fixed still counts.
 
 ## Next steps
 
@@ -147,3 +151,6 @@ where not exists (
 - Use `bun run build` to check the whole project.
 - The reader keeps a hidden input focused. A click on the text puts focus
   back and starts the clock. A click outside the text pauses the clock.
+- The WPM formulas come from MonkeyType (`test-stats.ts` and `numbers.ts`):
+  WPM = correct characters ÷ 5 ÷ minutes. Backspace is not a key press, and
+  a word with one wrong letter adds nothing to WPM.
