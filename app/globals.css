@@ -37,6 +37,14 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/*
+ * The page background follows the theme on <html> as well as on <body>. Some
+ * browsers paint the page black when only the body has a background.
+ */
+html {
+  background-color: var(--tr-bg);
+}
+
 body {
   background-color: var(--tr-bg);
   color: var(--tr-text);
