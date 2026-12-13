@@ -118,15 +118,18 @@ where not exists (
 14. The book list says Start until the book has progress, then Continue.
 15. Wrong words are saved. When you come back, typed words show green, and a
     wrong word shows red with the letters you typed.
+16. Home page: one landing section with the signup and login links.
+17. The dashboard loads fresh numbers when it opens, so progress is current
+    after you return from a book.
+18. The current word has a thin blinking cursor and no background box, like
+    MonkeyType.
 
 ## Next steps
 
 1. Run the `word_errors` SQL above, then test with your login: upload a book,
    type, make a mistake, leave, and come back.
-2. Remove the "Supabase Status" test box from `app/page.tsx`. The home page
-   has two stacked sections now.
-3. Optional: keyboard shortcut to jump back one word, with no error counted.
-4. Optional: a streak counter per day.
+2. Optional: keyboard shortcut to jump back one word, with no error counted.
+3. Optional: a streak counter per day.
 
 ## Notes
 
