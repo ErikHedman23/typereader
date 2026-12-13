@@ -111,7 +111,7 @@ where not exists (
    and show what you typed. No bar above the text.
 7. The cursor sits at the next letter, like in a normal text block.
 8. Pause button stops the clock. A key press or a click on the text starts
-   again.
+   again. A click outside the text also pauses the clock.
 9. No backspace to a word that is done. Space sends the word.
 10. Type checks the whole word. A word counts as an error when it is wrong.
 11. Session stats: WPM, accuracy, errors, words typed, time. They sit below
@@ -145,4 +145,5 @@ where not exists (
 ## Notes
 
 - Use `bun run build` to check the whole project.
-- The reader keeps a hidden input focused. A click anywhere puts focus back.
+- The reader keeps a hidden input focused. A click on the text puts focus
+  back and starts the clock. A click outside the text pauses the clock.

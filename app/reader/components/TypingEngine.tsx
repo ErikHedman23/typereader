@@ -2,7 +2,6 @@
 
 import {
   Fragment,
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -48,9 +47,12 @@ export default function TypingEngine({
   );
 
   const { stats, startTimer, recordWord, pause, resume } = useTypingStats();
+  const { isPaused, startTime } = stats;
 
   const inputRef = useRef<HTMLInputElement>(null);
   const currentWordRef = useRef<HTMLSpanElement>(null);
+  const textBoxRef = useRef<HTMLDivElement>(null);
+  const pauseButtonRef = useRef<HTMLButtonElement>(null);
 
   const isComplete = currentWordIndex >= words.length;
 
@@ -83,11 +85,32 @@ export default function TypingEngine({
     });
   }, [currentWordIndex]);
 
+  // A click on the text focuses the input and starts the clock again. A click
+  // outside the text, such as on the page or on the stats bar, pauses the
+  // clock. The Pause button keeps its own action.
   useEffect(() => {
-    const focusInput = () => inputRef.current?.focus();
-    document.addEventListener("click", focusInput);
-    return () => document.removeEventListener("click", focusInput);
-  }, []);
+    const onDocumentClick = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (pauseButtonRef.current?.contains(target)) return;
+
+      if (textBoxRef.current?.contains(target)) {
+        inputRef.current?.focus();
+        if (isPaused) {
+          resume();
+        }
+        return;
+      }
+
+      // Nothing to pause until the clock has started.
+      if (!isPaused && startTime !== null) {
+        pause();
+      }
+    };
+
+    document.addEventListener("click", onDocumentClick);
+    return () => document.removeEventListener("click", onDocumentClick);
+  }, [isPaused, pause, resume, startTime]);
 
   // When paused, any key starts the session again. Use keyup, so the key that
   // starts the session is not typed into the word.
@@ -101,14 +124,6 @@ export default function TypingEngine({
 
     document.addEventListener("keyup", onKey);
     return () => document.removeEventListener("keyup", onKey);
-  }, [stats.isPaused, resume]);
-
-  // Click the text to start typing again.
-  const handleTextClick = useCallback(() => {
-    inputRef.current?.focus();
-    if (stats.isPaused) {
-      resume();
-    }
   }, [stats.isPaused, resume]);
 
   const togglePause = () => {
@@ -229,8 +244,8 @@ export default function TypingEngine({
     <div className="space-y-4">
       {/* Book text. The current word shows the typed letters in place. */}
       <div
+        ref={textBoxRef}
         className="max-h-[520px] cursor-text overflow-y-auto rounded-lg border border-line bg-surface p-8 select-none"
-        onClick={handleTextClick}
       >
         <div className="font-mono text-xl leading-loose">
           {visibleWords.map((word) => {
@@ -370,6 +385,7 @@ export default function TypingEngine({
         </div>
 
         <button
+          ref={pauseButtonRef}
           type="button"
           onClick={(event) => {
             event.currentTarget.blur();
@@ -390,7 +406,7 @@ export default function TypingEngine({
           <p>
             Type the highlighted word and press{" "}
             <kbd className="rounded bg-line px-2 py-1 text-xs">Space</kbd>{" "}
-            to continue
+            to continue. Click outside the text to pause.
           </p>
         )}
       </div>
