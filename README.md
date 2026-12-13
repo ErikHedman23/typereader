@@ -85,8 +85,13 @@ where not exists (
 - `lib/types/database.ts` – row types.
 - `lib/utils/text.ts` – split a book into words and take the visible window.
 - `app/actions/auth.ts` – signup, login, logout.
+- `app/actions/profile.ts` – change the username, email and password.
 - `app/actions/books.ts` – upload, list, delete, read a book, save progress.
 - `app/dashboard/page.tsx` – dashboard.
+- `app/profile/page.tsx` – settings page.
+- `app/profile/components/AccountForms.tsx` – the account forms.
+- `app/components/ThemePicker.tsx` – the theme picker.
+- `lib/themes.ts` – the colors of every theme.
 - `app/dashboard/components/BookUpload.tsx` – upload form.
 - `app/dashboard/components/BookList.tsx` – book list with progress bars.
 - `app/reader/[bookId]/page.tsx` – reader page.
@@ -123,11 +128,17 @@ where not exists (
     after you return from a book.
 18. The current word has a thin blinking cursor and no background box, like
     MonkeyType.
+19. Settings page: change the username, the email and the password, see the
+    books in progress and the completed books, and pick a theme.
+20. Fourteen themes from common text editors: Catppuccin, Rosé Pine, Nord,
+    Gruvbox, Tokyo Night, One Dark, Solarized and GitHub. A theme changes
+    every page and stays in the browser. Nothing goes to the database.
+21. The dashboard shows the username and has a link to the settings page.
 
 ## Next steps
 
-1. Run the `word_errors` SQL above, then test with your login: upload a book,
-   type, make a mistake, leave, and come back.
+1. Test with your login: upload a book, type, make a mistake, leave, come
+   back, and open Settings. Check that the new numbers show.
 2. Optional: keyboard shortcut to jump back one word, with no error counted.
 3. Optional: a streak counter per day.
 

@@ -24,23 +24,23 @@ export default async function ReaderPage({ params }: Props) {
             : 0;
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+        <div className="min-h-screen bg-app">
             {/* Header */}
-            <div className="border-b border-gray-200 bg-white shadow-sm">
+            <div className="border-b border-line bg-surface shadow-sm">
                 <div className="mx-auto max-w-6xl px-8 py-4">
                     <Link
                         href="/dashboard"
                         prefetch={false}
-                        className="mb-2 inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-500"
+                        className="mb-2 inline-flex items-center gap-1 text-sm text-accent hover:opacity-80"
                     >
                         <span>←</span> Back to Dashboard
                     </Link>
                     <div className="flex items-end justify-between gap-4">
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900">
+                            <h1 className="text-2xl font-bold text-fg">
                                 {book.title}
                             </h1>
-                            <p className="text-sm text-gray-500">
+                            <p className="text-sm text-muted">
                                 {book.word_count.toLocaleString()} words
                                 {currentWordIndex > 0 && (
                                     <> · {formatPercent(percent)} done</>
@@ -48,7 +48,7 @@ export default async function ReaderPage({ params }: Props) {
                             </p>
                         </div>
                         {progress && (
-                            <div className="text-right text-sm text-gray-500">
+                            <div className="text-right text-sm text-muted">
                                 <div>
                                     Lifetime words:{" "}
                                     {progress.total_words_typed.toLocaleString()}

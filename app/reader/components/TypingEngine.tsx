@@ -169,41 +169,41 @@ export default function TypingEngine({
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="space-y-4 text-center">
-          <h2 className="text-3xl font-bold text-gray-900">Book complete!</h2>
-          <p className="text-gray-600">
+          <h2 className="text-3xl font-bold text-fg">Book complete!</h2>
+          <p className="text-muted">
             You typed through every word of this book.
           </p>
 
-          <div className="mt-8 inline-block rounded-lg bg-gray-50 p-6">
-            <h3 className="mb-4 font-semibold text-gray-900">This session</h3>
+          <div className="mt-8 inline-block rounded-lg bg-app p-6">
+            <h3 className="mb-4 font-semibold text-fg">This session</h3>
             <div className="grid grid-cols-2 gap-6 text-left">
               <div>
-                <div className="text-sm text-gray-600">Words typed</div>
-                <div className="text-2xl font-bold text-gray-900">
+                <div className="text-sm text-muted">Words typed</div>
+                <div className="text-2xl font-bold text-fg">
                   {stats.totalWordsTyped}
                 </div>
               </div>
               <div>
-                <div className="text-sm text-gray-600">Errors</div>
-                <div className="text-2xl font-bold text-gray-900">
+                <div className="text-sm text-muted">Errors</div>
+                <div className="text-2xl font-bold text-fg">
                   {stats.totalErrors}
                 </div>
               </div>
               <div>
-                <div className="text-sm text-gray-600">Average WPM</div>
-                <div className="text-2xl font-bold text-blue-600">
+                <div className="text-sm text-muted">Average WPM</div>
+                <div className="text-2xl font-bold text-accent">
                   {stats.currentWpm}
                 </div>
               </div>
               <div>
-                <div className="text-sm text-gray-600">Accuracy</div>
-                <div className="text-2xl font-bold text-green-600">
+                <div className="text-sm text-muted">Accuracy</div>
+                <div className="text-2xl font-bold text-correct">
                   {stats.currentAccuracy.toFixed(1)}%
                 </div>
               </div>
               <div className="col-span-2">
-                <div className="text-sm text-gray-600">Time</div>
-                <div className="text-2xl font-bold text-gray-900">
+                <div className="text-sm text-muted">Time</div>
+                <div className="text-2xl font-bold text-fg">
                   {formatTime(stats.elapsedSeconds)}
                 </div>
               </div>
@@ -213,7 +213,7 @@ export default function TypingEngine({
           <div>
             <Link
               href="/dashboard"
-              className="mt-6 inline-block rounded-md bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-500"
+              className="mt-6 inline-block rounded-md bg-accent px-6 py-3 font-semibold text-accent-fg hover:opacity-90"
             >
               Back to dashboard
             </Link>
@@ -229,7 +229,7 @@ export default function TypingEngine({
     <div className="space-y-4">
       {/* Book text. The current word shows the typed letters in place. */}
       <div
-        className="max-h-[520px] cursor-text overflow-y-auto rounded-lg border border-gray-200 bg-white p-8 select-none"
+        className="max-h-[520px] cursor-text overflow-y-auto rounded-lg border border-line bg-surface p-8 select-none"
         onClick={handleTextClick}
       >
         <div className="font-mono text-xl leading-loose">
@@ -256,10 +256,10 @@ export default function TypingEngine({
                           <span
                             className={
                               !isTyped
-                                ? "text-gray-400"
+                                ? "text-faint"
                                 : isCorrect
-                                  ? "text-green-600"
-                                  : "text-red-500"
+                                  ? "text-correct"
+                                  : "text-wrong"
                             }
                           >
                             {isTyped ? input[index] : letter}
@@ -289,7 +289,7 @@ export default function TypingEngine({
               return (
                 <span
                   key={word.index}
-                  className={isDone ? "text-green-600" : "text-gray-400"}
+                  className={isDone ? "text-correct" : "text-faint"}
                 >
                   {word.text}{" "}
                 </span>
@@ -297,7 +297,7 @@ export default function TypingEngine({
             }
 
             return (
-              <span key={word.index} className="text-red-500">
+              <span key={word.index} className="text-wrong">
                 {Array.from(word.text).map((letter, index) => {
                   // The user stopped before this letter.
                   if (index >= typed.length) {
@@ -331,39 +331,39 @@ export default function TypingEngine({
       </div>
 
       {/* Stats and pause button, below the text so your eyes stay on it. */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-gray-200 bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-surface px-4 py-3">
         <div className="flex flex-wrap items-center gap-6 text-sm">
           <div>
-            <span className="text-gray-500">WPM </span>
-            <span className="font-bold text-gray-900">{stats.currentWpm}</span>
+            <span className="text-muted">WPM </span>
+            <span className="font-bold text-fg">{stats.currentWpm}</span>
           </div>
           <div>
-            <span className="text-gray-500">Accuracy </span>
-            <span className="font-bold text-gray-900">
+            <span className="text-muted">Accuracy </span>
+            <span className="font-bold text-fg">
               {stats.currentAccuracy.toFixed(1)}%
             </span>
           </div>
           <div>
-            <span className="text-gray-500">Errors </span>
-            <span className="font-bold text-gray-900">
+            <span className="text-muted">Errors </span>
+            <span className="font-bold text-fg">
               {stats.totalErrors}
             </span>
           </div>
           <div>
-            <span className="text-gray-500">Time </span>
-            <span className="font-bold text-gray-900">
+            <span className="text-muted">Time </span>
+            <span className="font-bold text-fg">
               {formatTime(stats.elapsedSeconds)}
             </span>
           </div>
           <div>
-            <span className="text-gray-500">Words </span>
-            <span className="font-bold text-gray-900">
+            <span className="text-muted">Words </span>
+            <span className="font-bold text-fg">
               {stats.totalWordsTyped}
             </span>
           </div>
           <div>
-            <span className="text-gray-500">At </span>
-            <span className="font-bold text-gray-900">
+            <span className="text-muted">At </span>
+            <span className="font-bold text-fg">
               {currentWordIndex + 1} / {words.length}
             </span>
           </div>
@@ -375,21 +375,21 @@ export default function TypingEngine({
             event.currentTarget.blur();
             togglePause();
           }}
-          className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+          className="rounded-md border border-line bg-surface px-4 py-2 text-sm font-semibold text-fg hover:bg-app"
         >
           {stats.isPaused ? "Resume" : "Pause"}
         </button>
       </div>
 
-      <div className="text-center text-sm text-gray-500">
+      <div className="text-center text-sm text-muted">
         {stats.isPaused ? (
-          <p className="font-medium text-blue-600">
+          <p className="font-medium text-accent">
             Paused. Press any key or click the text to continue.
           </p>
         ) : (
           <p>
             Type the highlighted word and press{" "}
-            <kbd className="rounded bg-gray-200 px-2 py-1 text-xs">Space</kbd>{" "}
+            <kbd className="rounded bg-line px-2 py-1 text-xs">Space</kbd>{" "}
             to continue
           </p>
         )}
