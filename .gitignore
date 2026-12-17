@@ -42,3 +42,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+#terraform
+infra/**/.terraform*
+infra/**/*.tfstate*
+infra/**/terraform.tfvars
+*.tfplan
